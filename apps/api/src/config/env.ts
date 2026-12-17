@@ -16,6 +16,7 @@ export interface Env {
   NODE_ENV: NodeEnv;
   PORT: number;
   LOG_LEVEL: LogLevel;
+  DATABASE_URL: string;
 }
 
 function oneOf<T extends string>(
@@ -47,6 +48,13 @@ function port(value: unknown, fallback: number): number {
   return parsed;
 }
 
+function databaseUrl(value: unknown): string {
+  if (typeof value !== 'string' || !/^postgres(ql)?:\/\/.+/.test(value)) {
+    throw new Error('DATABASE_URL must be a postgresql:// connection string');
+  }
+  return value;
+}
+
 /**
  * Validates process environment at boot so a misconfigured container fails
  * fast instead of misbehaving at request time. Used by ConfigModule.
@@ -56,5 +64,6 @@ export function validateEnv(raw: Record<string, unknown>): Env {
     NODE_ENV: oneOf('NODE_ENV', raw.NODE_ENV, NODE_ENVS, 'development'),
     PORT: port(raw.PORT, 3000),
     LOG_LEVEL: oneOf('LOG_LEVEL', raw.LOG_LEVEL, LOG_LEVELS, 'info'),
+    DATABASE_URL: databaseUrl(raw.DATABASE_URL),
   };
 }

@@ -1,0 +1,174 @@
+// Every business table carries tenantId. Relations between business tables use
+// composite keys (tenantId, id) so the database itself rejects cross-tenant links.
+
+generator client {
+  provider     = "prisma-client"
+  output       = "../src/generated/prisma"
+  moduleFormat = "esm"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  OWNER    @map("owner")
+  STAFF    @map("staff")
+  CUSTOMER @map("customer")
+
+  @@map("role")
+}
+
+enum AppointmentStatus {
+  SCHEDULED @map("scheduled")
+  CANCELLED @map("cancelled")
+  COMPLETED @map("completed")
+
+  @@map("appointment_status")
+}
+
+model Tenant {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  name      String
+  slug      String   @unique
+  /// IANA zone used for business rules; timestamps are always stored in UTC.
+  timezone  String   @default("America/Sao_Paulo")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  users                  User[]
+  services               Service[]
+  professionals          Professional[]
+  professionalServices   ProfessionalService[]
+  workingHours           WorkingHours[]
+  availabilityExceptions AvailabilityException[]
+  appointments           Appointment[]
+
+  @@map("tenants")
+}
+
+model User {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  tenantId  String   @map("tenant_id") @db.Uuid
+  name      String
+  email     String
+  role      Role
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  tenant       Tenant        @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  appointments Appointment[]
+
+  @@unique([tenantId, id])
+  @@unique([tenantId, email])
+  @@map("users")
+}
+
+model Service {
+  id              String   @id @default(uuid(7)) @db.Uuid
+  tenantId        String   @map("tenant_id") @db.Uuid
+  name            String
+  description     String?
+  durationMinutes Int      @map("duration_minutes")
+  priceCents      Int      @map("price_cents")
+  active          Boolean  @default(true)
+  createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  tenant        Tenant                @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  professionals ProfessionalService[]
+  appointments  Appointment[]
+
+  @@unique([tenantId, id])
+  @@unique([tenantId, name])
+  @@map("services")
+}
+
+model Professional {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  tenantId  String   @map("tenant_id") @db.Uuid
+  name      String
+  specialty String?
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  tenant                 Tenant                  @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  services               ProfessionalService[]
+  workingHours           WorkingHours[]
+  availabilityExceptions AvailabilityException[]
+  appointments           Appointment[]
+
+  @@unique([tenantId, id])
+  @@map("professionals")
+}
+
+/// Which services each professional performs.
+model ProfessionalService {
+  tenantId       String @map("tenant_id") @db.Uuid
+  professionalId String @map("professional_id") @db.Uuid
+  serviceId      String @map("service_id") @db.Uuid
+
+  tenant       Tenant       @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  professional Professional @relation(fields: [tenantId, professionalId], references: [tenantId, id], onDelete: Cascade)
+  service      Service      @relation(fields: [tenantId, serviceId], references: [tenantId, id], onDelete: Cascade)
+
+  @@id([tenantId, professionalId, serviceId])
+  @@map("professional_services")
+}
+
+/// Weekly opening hours in the tenant's local wall-clock time ("opens at 08:00").
+model WorkingHours {
+  id             String @id @default(uuid(7)) @db.Uuid
+  tenantId       String @map("tenant_id") @db.Uuid
+  professionalId String @map("professional_id") @db.Uuid
+  /// 0 = Sunday ... 6 = Saturday.
+  weekday        Int    @db.SmallInt
+  /// Minutes since local midnight, end exclusive.
+  startMinute    Int    @map("start_minute") @db.SmallInt
+  endMinute      Int    @map("end_minute") @db.SmallInt
+
+  tenant       Tenant       @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  professional Professional @relation(fields: [tenantId, professionalId], references: [tenantId, id], onDelete: Cascade)
+
+  @@index([tenantId, professionalId, weekday])
+  @@map("working_hours")
+}
+
+/// Time off for a professional (holiday, vacation), in UTC.
+model AvailabilityException {
+  id             String   @id @default(uuid(7)) @db.Uuid
+  tenantId       String   @map("tenant_id") @db.Uuid
+  professionalId String   @map("professional_id") @db.Uuid
+  startsAt       DateTime @map("starts_at") @db.Timestamptz(3)
+  endsAt         DateTime @map("ends_at") @db.Timestamptz(3)
+  reason         String?
+
+  tenant       Tenant       @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  professional Professional @relation(fields: [tenantId, professionalId], references: [tenantId, id], onDelete: Cascade)
+
+  @@index([tenantId, professionalId, startsAt])
+  @@map("availability_exceptions")
+}
+
+model Appointment {
+  id             String            @id @default(uuid(7)) @db.Uuid
+  tenantId       String            @map("tenant_id") @db.Uuid
+  professionalId String            @map("professional_id") @db.Uuid
+  serviceId      String            @map("service_id") @db.Uuid
+  customerId     String            @map("customer_id") @db.Uuid
+  startsAt       DateTime          @map("starts_at") @db.Timestamptz(3)
+  endsAt         DateTime          @map("ends_at") @db.Timestamptz(3)
+  status         AppointmentStatus @default(SCHEDULED)
+  createdAt      DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime          @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  tenant       Tenant       @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  professional Professional @relation(fields: [tenantId, professionalId], references: [tenantId, id], onDelete: NoAction)
+  service      Service      @relation(fields: [tenantId, serviceId], references: [tenantId, id], onDelete: NoAction)
+  customer     User         @relation(fields: [tenantId, customerId], references: [tenantId, id], onDelete: NoAction)
+
+  @@index([tenantId, professionalId, startsAt])
+  @@index([tenantId, customerId, startsAt])
+  @@map("appointments")
+}

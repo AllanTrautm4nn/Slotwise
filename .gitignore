@@ -29,3 +29,6 @@ Thumbs.db
 .idea/
 .vscode/*
 !.vscode/extensions.json
+
+# Generated Prisma client (run `pnpm --filter @slotwise/api prisma:generate`)
+apps/api/src/generated/

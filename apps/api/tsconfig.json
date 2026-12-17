@@ -29,6 +29,8 @@
     "src",
     "test",
     "vitest.config.ts",
-    "vitest.config.e2e.ts"
+    "vitest.config.e2e.ts",
+    "prisma",
+    "prisma.config.ts"
   ]
 }
