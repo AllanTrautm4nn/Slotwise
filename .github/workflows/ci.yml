@@ -16,6 +16,22 @@ jobs:
   api:
     name: API (NestJS)
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: pgvector/pgvector:pg18
+        env:
+          POSTGRES_USER: slotwise
+          POSTGRES_PASSWORD: slotwise_ci
+          POSTGRES_DB: slotwise_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U slotwise"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+    env:
+      DATABASE_URL_TEST: postgresql://slotwise:slotwise_ci@localhost:5432/slotwise_test
     defaults:
       run:
         working-directory: apps/api
@@ -27,6 +43,8 @@ jobs:
           node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      - name: Generate Prisma client
+        run: pnpm prisma:generate
       - name: Lint
         run: pnpm lint
       - name: Format check
@@ -35,8 +53,12 @@ jobs:
         run: pnpm typecheck
       - name: Unit tests
         run: pnpm test
-      - name: E2E tests
+      - name: E2E and integration tests (PostgreSQL)
         run: pnpm test:e2e
+      - name: Seed runs against a migrated database
+        run: pnpm db:seed
+        env:
+          DATABASE_URL: ${{ env.DATABASE_URL_TEST }}
       - name: Build
         run: pnpm build
 
