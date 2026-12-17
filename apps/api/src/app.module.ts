@@ -12,6 +12,8 @@ import { HealthModule } from './health/health.module.js';
       useFactory: (config: ConfigService<Env, true>) => ({
         pinoHttp: {
           level: config.get('LOG_LEVEL', { infer: true }),
+          // Container healthchecks hit /health every few seconds; logging them buries real traffic.
+          autoLogging: { ignore: (req) => req.url === '/health' },
           // Credentials must never reach the logs (LGPD / security baseline).
           redact: {
             paths: [
