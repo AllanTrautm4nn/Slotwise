@@ -1,12 +1,16 @@
 # Slotwise
 
+**English** | [Português](README.pt-BR.md)
+
 > Multi-tenant scheduling SaaS for small businesses (barbershops, pet shops, clinics), with an AI assistant that turns messages like *"I want a haircut Saturday morning"* into bookable time slots.
 
-![CI](https://img.shields.io/badge/CI-GitHub%20Actions-blue) ![Node](https://img.shields.io/badge/node-24%20LTS-339933) ![Python](https://img.shields.io/badge/python-3.13-3776AB)
+![Node](https://img.shields.io/badge/node-24%20LTS-339933) ![TypeScript](https://img.shields.io/badge/typescript-6.0%20strict-3178C6) ![Python](https://img.shields.io/badge/python-3.13-3776AB) ![Docker](https://img.shields.io/badge/docker-compose-2496ED)
 
 Slotwise is a portfolio project built in public, phase by phase, with production-grade practices: strict typing, automated tests, containerized services and CI on every push.
 
-**Status:** Phase 1 of 8 (foundation) is complete. See the [roadmap](#roadmap).
+**Status:** phase 1 of 8 (foundation) is complete. See the [roadmap](#roadmap).
+
+The full documentation is in the **[manual](docs/en/MANUAL.md)**.
 
 ## The problem
 
@@ -35,11 +39,11 @@ flowchart LR
 | Component | Responsibility |
 |---|---|
 | `apps/api` | Main API: auth, tenants, services, professionals, availability, appointments, reminders. |
-| `apps/ai-service` | Intent extraction from natural language and RAG answers per tenant, behind a provider interface with a deterministic mock. |
+| `apps/ai-service` | Intent extraction from natural language and grounded answers per tenant, behind a provider interface with a deterministic mock. |
 | PostgreSQL + pgvector | Business data, conflict-proof scheduling constraints, knowledge-base embeddings. |
 | Redis | Availability cache and BullMQ job queues for reminders. |
 
-Architecture decisions are recorded as short ADRs in [`docs/architecture.md`](docs/architecture.md).
+Request flows, data model and module rules are in the [manual](docs/en/MANUAL.md#2-architecture).
 
 ## Tech stack
 
@@ -51,21 +55,7 @@ Architecture decisions are recorded as short ADRs in [`docs/architecture.md`](do
 | Quality | ESLint (typescript-eslint strict) + Prettier, Ruff + mypy (strict), Vitest, pytest |
 | Delivery | Docker multi-stage images, Docker Compose, GitHub Actions |
 
-## Repository layout
-
-```
-slotwise/
-  apps/
-    api/            # NestJS API
-    ai-service/     # FastAPI AI microservice
-  packages/
-    shared/         # shared contracts, populated when a second consumer needs them
-  docs/
-    architecture.md
-    build-in-public/
-  docker-compose.yml
-  .github/workflows/ci.yml
-```
+Versions, reasons and discarded alternatives: [manual, section 3](docs/en/MANUAL.md#3-technologies).
 
 ## Running locally
 
@@ -82,7 +72,7 @@ docker compose up --build     # api, ai-service, postgres (pgvector) and redis
 | AI service health | http://localhost:8000/health |
 | AI service docs (non-production) | http://localhost:8000/docs |
 
-Every container has a healthcheck; `docker compose ps` should show all four as `healthy`.
+Every container has a healthcheck; `docker compose ps` should show all four as `healthy`. Each environment variable is explained in the [manual](docs/en/MANUAL.md#9-running-locally).
 
 ## Running the tests
 
@@ -112,7 +102,7 @@ CI runs all of the above on every push and pull request, then builds the Docker 
 - **Fail fast on configuration.** Both services validate environment variables at boot and refuse to start with invalid values.
 - **No secrets in logs.** Authorization headers and cookies are redacted by the logger from day one.
 
-More in [`docs/architecture.md`](docs/architecture.md).
+Full records: [architecture decisions](docs/en/architecture.md).
 
 ## Roadmap
 
@@ -127,7 +117,7 @@ More in [`docs/architecture.md`](docs/architecture.md).
 
 ## Build in public
 
-Each phase is documented as an episode in [`docs/build-in-public/`](docs/build-in-public/) (in Portuguese): the problem, the decision, a real difficulty and how it was solved.
+Each phase is documented as an episode: the problem, the decision, a real difficulty and how it was solved. See [docs/en/build-in-public](docs/en/build-in-public/).
 
 ## Data and privacy
 

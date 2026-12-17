@@ -1,5 +1,7 @@
 # Architecture decisions
 
+[English](architecture.md) | [Português](../pt/architecture.md)
+
 Short ADRs (Architecture Decision Records). Each one states the context, the decision and its consequences. New ADRs are added as the phases introduce the decisions listed under "Planned".
 
 ## ADR-001: Monorepo with a TypeScript API and a Python AI service
@@ -33,9 +35,9 @@ Short ADRs (Architecture Decision Records). Each one states the context, the dec
 
 **Context.** Misconfigured containers that start anyway fail later and in confusing ways. Logs are a common place for tokens and personal data to leak (LGPD).
 
-**Decision.** Both services parse and validate environment variables at startup and exit on invalid values (`validateEnv` in the API, `pydantic-settings` in the AI service). The API uses structured JSON logs (pino) with `Authorization`, `Cookie` and `Set-Cookie` redacted. Healthcheck probes are not logged, to keep real traffic visible.
+**Decision.** Both services parse and validate environment variables at startup and exit on invalid values (`validateEnv` in the API, `pydantic-settings` in the AI service). The API uses structured JSON logs (pino) with `Authorization`, `Cookie` and `Set-Cookie` redacted. Healthcheck probes are not logged in either service, to keep real traffic visible.
 
-**Consequences.** New settings must be added to the validator, to `.env.example` and to the tests. Any future log field that can carry personal data must be added to the redaction list.
+**Consequences.** New settings must be added to the validator, to `.env.example`, to the manual in both languages and to the tests. Any future log field that can carry personal data must be added to the redaction list.
 
 ## Planned ADRs
 

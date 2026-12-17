@@ -1,5 +1,7 @@
 # Episódio 01: Fundação
 
+[English](../../en/build-in-public/episodio-01-fundacao.md) | [Português](episodio-01-fundacao.md)
+
 ## O problema da fase
 
 Antes de qualquer regra de negócio, o Slotwise precisa de uma base que não atrapalhe depois: um monorepo com dois serviços em linguagens diferentes (NestJS e FastAPI), PostgreSQL com pgvector e Redis subindo com um comando, e um CI que barra código quebrado desde o primeiro commit.
@@ -40,7 +42,8 @@ export function validateEnv(raw: Record<string, unknown>): Env {
 2. **"Latest" nem sempre é estável.** O TypeScript 7 quebraria o typescript-eslint, e a tag `latest` do Prisma no npm aponta para uma release candidate (8.0 RC). Fixei o TypeScript em `~6.0` e registrei que o Prisma entra na Fase 2 na versão 7.x estável.
 3. **Regra estrita do ESLint contra a API do Nest.** A regra `no-unsafe-class-instance-assignment` acusou erro em `NestFactory.create(AppModule, { bufferLogs: true })`, porque o Nest tipa as opções como classe mas documenta objeto literal. Desliguei só essa regra, com o motivo comentado na configuração.
 4. **Aviso de depreciação no pytest.** O `TestClient` do Starlette passou a avisar que o `httpx` está depreciado em favor do `httpx2`. Troquei a dependência e configurei o pytest para tratar avisos como erro, para a próxima depreciação aparecer no CI e não passar despercebida.
-5. **Logs afogados por healthcheck.** Com o Compose rodando, o log da API virou uma linha de `/health` a cada 10 segundos. Configurei o pino para ignorar essa rota, e o tráfego real voltou a aparecer.
+5. **Logs afogados por healthcheck.** Com o Compose rodando, o log da API virou uma linha de `/health` a cada 10 segundos. Configurei o pino para ignorar essa rota, e o tráfego real voltou a aparecer. No serviço de IA, o mesmo motivo levou a desligar o access log do uvicorn.
+6. **Configuração que ninguém lia.** Na revisão antes de entregar, percebi que o serviço de IA validava `AI_PORT` e `AI_LOG_LEVEL`, mas o container subia o uvicorn com valores fixos, ignorando as duas. Removi `AI_PORT` (a porta do container é fixa em 8000, e o mapeamento no host fica no Compose) e criei um `python -m app` que repassa o `AI_LOG_LEVEL` validado ao uvicorn.
 
 ## Resultado
 
