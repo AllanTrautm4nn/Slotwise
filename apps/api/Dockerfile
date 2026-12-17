@@ -10,8 +10,14 @@ COPY pnpm-workspace.yaml pnpm-lock.yaml package.json ./
 COPY apps/api/package.json apps/api/
 RUN pnpm install --frozen-lockfile --filter @slotwise/api
 COPY apps/api apps/api
-RUN pnpm --filter @slotwise/api build \
+RUN pnpm --filter @slotwise/api prisma:generate \
+ && pnpm --filter @slotwise/api build \
  && pnpm --filter @slotwise/api deploy --prod /out
+
+# One-off job that applies migrations (and can run the seed) before the API starts.
+FROM build AS migrate
+WORKDIR /repo/apps/api
+CMD ["pnpm", "exec", "prisma", "migrate", "deploy"]
 
 FROM node:24-alpine AS runtime
 ENV NODE_ENV=production

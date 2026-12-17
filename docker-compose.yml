@@ -47,6 +47,18 @@ services:
       postgres:
         condition: service_healthy
 
+  migrate:
+    image: slotwise/api-migrate:local
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+      target: migrate
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:-slotwise}:${POSTGRES_PASSWORD:-slotwise_local_only}@postgres:5432/${POSTGRES_DB:-slotwise}
+    depends_on:
+      postgres:
+        condition: service_healthy
+
   api:
     image: slotwise/api:local
     build:
@@ -56,11 +68,12 @@ services:
       NODE_ENV: ${NODE_ENV:-production}
       PORT: 3000
       LOG_LEVEL: ${LOG_LEVEL:-info}
+      DATABASE_URL: postgresql://${POSTGRES_USER:-slotwise}:${POSTGRES_PASSWORD:-slotwise_local_only}@postgres:5432/${POSTGRES_DB:-slotwise}
     ports:
       - "${API_PORT:-3000}:3000"
     depends_on:
-      postgres:
-        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
       redis:
         condition: service_healthy
       ai-service:
