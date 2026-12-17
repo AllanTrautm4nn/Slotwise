@@ -5,27 +5,26 @@ from app.config import Settings
 
 
 def test_defaults(monkeypatch: pytest.MonkeyPatch) -> None:
-    for name in ("AI_ENV", "AI_LOG_LEVEL", "AI_PORT"):
+    for name in ("AI_ENV", "AI_LOG_LEVEL"):
         monkeypatch.delenv(name, raising=False)
 
     settings = Settings()
 
     assert settings.env == "development"
     assert settings.log_level == "info"
-    assert settings.port == 8000
 
 
 def test_reads_prefixed_environment(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("AI_ENV", "production")
-    monkeypatch.setenv("AI_PORT", "9000")
+    monkeypatch.setenv("AI_LOG_LEVEL", "debug")
 
     settings = Settings()
 
     assert settings.env == "production"
-    assert settings.port == 9000
+    assert settings.log_level == "debug"
 
 
-@pytest.mark.parametrize(("name", "value"), [("AI_PORT", "0"), ("AI_ENV", "staging")])
+@pytest.mark.parametrize(("name", "value"), [("AI_LOG_LEVEL", "verbose"), ("AI_ENV", "staging")])
 def test_rejects_invalid_values(monkeypatch: pytest.MonkeyPatch, name: str, value: str) -> None:
     monkeypatch.setenv(name, value)
 
