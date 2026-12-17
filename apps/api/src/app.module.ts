@@ -2,11 +2,22 @@ import { Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { LoggerModule } from 'nestjs-pino';
 import { type Env, validateEnv } from './config/env.js';
+import { AppointmentsModule } from './appointments/appointments.module.js';
 import { HealthModule } from './health/health.module.js';
+import { PrismaModule } from './prisma/prisma.module.js';
+import { ProfessionalsModule } from './professionals/professionals.module.js';
+import { ServicesModule } from './services/services.module.js';
+import { TenantsModule } from './tenants/tenants.module.js';
+import { UsersModule } from './users/users.module.js';
 
 @Module({
   imports: [
-    ConfigModule.forRoot({ isGlobal: true, validate: validateEnv }),
+    ConfigModule.forRoot({
+      isGlobal: true,
+      validate: validateEnv,
+      // Local runs share the repository-level .env; real environment variables win.
+      envFilePath: '../../.env',
+    }),
     LoggerModule.forRootAsync({
       inject: [ConfigService],
       useFactory: (config: ConfigService<Env, true>) => ({
@@ -30,7 +41,13 @@ import { HealthModule } from './health/health.module.js';
         },
       }),
     }),
+    PrismaModule,
     HealthModule,
+    TenantsModule,
+    UsersModule,
+    ServicesModule,
+    ProfessionalsModule,
+    AppointmentsModule,
   ],
 })
 export class AppModule {}
