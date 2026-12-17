@@ -20,14 +20,14 @@ describe('GET /health (e2e)', () => {
     await app.close();
   });
 
-  it('reports the service as up', async () => {
+  it('reports the service and the database as up', async () => {
     const response = await request(app.getHttpServer())
       .get('/health')
       .expect(200);
 
     expect(response.body).toMatchObject({
       status: 'ok',
-      info: { memory_heap: { status: 'up' } },
+      info: { memory_heap: { status: 'up' }, database: { status: 'up' } },
     });
   });
 
