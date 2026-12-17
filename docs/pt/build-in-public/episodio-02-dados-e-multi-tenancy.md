@@ -50,6 +50,7 @@ it('rejects an appointment that mixes records from two tenants', async () => {
 3. **`prisma generate` exigindo banco.** No Prisma 7, a URL do banco fica no `prisma.config.ts`. Com o helper `env('DATABASE_URL')`, qualquer comando falhava sem a variável, inclusive o `generate`, que não precisa de banco e roda no build do Docker. Passei a ler `process.env.DATABASE_URL` como opcional; os comandos que precisam de conexão continuam falhando com mensagem clara.
 4. **O CI pegou o que a minha máquina escondia.** Rodando o pipeline num clone limpo, o `prettier --check` reprovou 16 arquivos do client gerado pelo Prisma. Localmente eles tinham sido formatados sem eu perceber. Adicionei um `.prettierignore` para a pasta gerada.
 5. **pnpm 12 bloqueia scripts de instalação.** O Prisma e o esbuild (usado pelo tsx) precisam rodar scripts na instalação, e o pnpm 12 bloqueia isso por padrão. Liberei só esses pacotes, de forma explícita, no `pnpm-workspace.yaml`.
+6. **O primeiro push real derrubou o CI em 4 segundos.** O job do serviço de IA usava `astral-sh/setup-uv@v10`, mas essa action não publica tag flutuante de versão maior, só tags exatas como `v10.4.2`. Nenhum lint de workflow pega isso; só o GitHub, ao resolver a action. Fixei a action pelo SHA do commit da `v10.4.2`, como o próprio projeto recomenda, o que também protege contra tag reescrita.
 
 ## Resultado
 

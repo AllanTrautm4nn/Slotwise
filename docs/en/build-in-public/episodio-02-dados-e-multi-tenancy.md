@@ -50,6 +50,7 @@ it('rejects an appointment that mixes records from two tenants', async () => {
 3. **`prisma generate` demanding a database.** In Prisma 7, the database URL lives in `prisma.config.ts`. With the `env('DATABASE_URL')` helper, every command failed without the variable, including `generate`, which needs no database and runs in the Docker build. I now read `process.env.DATABASE_URL` as optional; commands that need a connection still fail with a clear message.
 4. **CI caught what my machine was hiding.** Running the pipeline on a clean clone, `prettier --check` rejected 16 files of the Prisma-generated client. Locally they had been formatted without me noticing. I added a `.prettierignore` for the generated folder.
 5. **pnpm 12 blocks install scripts.** Prisma and esbuild (used by tsx) need to run scripts on install, and pnpm 12 blocks that by default. I allowed only those packages, explicitly, in `pnpm-workspace.yaml`.
+6. **The first real push broke CI in 4 seconds.** The AI service job used `astral-sh/setup-uv@v10`, but that action publishes no floating major tag, only exact tags such as `v10.4.2`. No workflow linter catches this; only GitHub does, when it resolves the action. I pinned the action to the commit SHA of `v10.4.2`, as the project itself recommends, which also protects against a rewritten tag.
 
 ## Result
 
