@@ -39,10 +39,30 @@ ADRs (Architecture Decision Records) curtos. Cada um registra o contexto, a deci
 
 **Consequências.** Toda nova configuração precisa entrar no validador, no `.env.example`, no manual nos dois idiomas e nos testes. Qualquer campo de log futuro que possa carregar dado pessoal precisa entrar na lista de redação.
 
+## ADR-004: Multi-tenancy com serviços filtrados por tenant e chaves estrangeiras compostas
+
+**Status:** aceito (fase 2)
+
+**Contexto.** Todos os consultórios compartilham um banco. Um único `WHERE tenant_id = ...` esquecido, ou um id de outro tenant passado num cadastro, exporia ou corromperia a agenda de outro consultório. As opções eram um banco por tenant, um schema por tenant, row-level security do PostgreSQL, ou um schema compartilhado com a coluna `tenant_id`.
+
+**Decisão.** Schema compartilhado com `tenant_id` em toda tabela de negócio, garantido em duas camadas:
+- **Camada de serviço:** todo método recebe o `tenantId` e o usa na consulta (busca composta `tenantId_id`, `where: { tenantId }` nas listagens). Um registro de outro tenant é tratado como `404`, igual a um inexistente.
+- **Banco de dados:** cada tabela de negócio tem um `(tenant_id, id)` único, e as relações apontam para ele com chaves estrangeiras compostas. Um agendamento só pode apontar para profissional, serviço e cliente do próprio tenant, mesmo que o código da aplicação esteja errado.
+
+**Consequências.** Um banco e um caminho de migrations para todos os tenants, com isolamento provado por testes nas duas camadas. As tabelas carregam um `tenant_id` redundante, e as escritas aninhadas do Prisma o herdam do registro pai. Row-level security continua como opção de defesa em profundidade quando as requisições tiverem tenant autenticado (fase 3).
+
+## ADR-005: Armazenamento de tempo: instantes em UTC e horário de funcionamento em hora local
+
+**Status:** aceito (fase 2); avaliação das regras de negócio na fase 4
+
+**Contexto.** Agendamentos são instantes no tempo; horário de funcionamento é uma regra local ("abre às 08:00"), que precisa continuar às 08:00 mesmo se o deslocamento em relação ao UTC mudar.
+
+**Decisão.** Agendamentos e ausências são `timestamptz`, sempre gravados em UTC. O horário semanal fica como dia da semana mais minutos desde a meia-noite local, interpretado no fuso IANA do tenant (`tenants.timezone`, padrão `America/Sao_Paulo`).
+
+**Consequências.** Instantes são inequívocos e ordenáveis; o horário de funcionamento resiste a mudanças de fuso. A fase 4 precisa converter entre os dois usando o fuso do tenant, com testes na virada do dia. O seed usa o deslocamento fixo `-03:00`, correto para São Paulo hoje, mas substituído por código ciente de fuso na fase 4.
+
 ## ADRs planejados
 
-- Estratégia de multi-tenancy (`tenantId` em toda tabela de negócio, garantido na camada de serviço) — fase 2.
 - Conflito de horários (exclusion constraint no PostgreSQL com range de tempo, mais validação na aplicação) — fase 4.
-- Timezone (armazenar em UTC, aplicar regras de negócio em `America/Sao_Paulo`) — fase 4.
 - Filas e lembretes (BullMQ, interface de provedor) — fase 5.
 - Abstração do provedor de IA (mock determinístico por padrão, provedor real opcional) — fase 6.

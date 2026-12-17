@@ -39,10 +39,30 @@ Short ADRs (Architecture Decision Records). Each one states the context, the dec
 
 **Consequences.** New settings must be added to the validator, to `.env.example`, to the manual in both languages and to the tests. Any future log field that can carry personal data must be added to the redaction list.
 
+## ADR-004: Multi-tenancy with tenant-scoped services and composite foreign keys
+
+**Status:** accepted (phase 2)
+
+**Context.** All practices share one database. A single missing `WHERE tenant_id = ...`, or an id taken from another tenant and passed into a create, would expose or corrupt another practice's schedule. The options were a database per tenant, a schema per tenant, PostgreSQL row-level security, or a shared schema with a `tenant_id` column.
+
+**Decision.** Shared schema with `tenant_id` on every business table, enforced in two layers:
+- **Service layer:** every service method takes `tenantId` and uses it in the query (`tenantId_id` compound lookups, `where: { tenantId }` on lists). A record of another tenant is reported as `404`, the same as a missing one.
+- **Database:** each business table has a unique `(tenant_id, id)`, and relations reference it with composite foreign keys. An appointment can only point to a professional, service and customer of its own tenant, even if application code is wrong.
+
+**Consequences.** One database and one migration path for all tenants, with isolation proven by tests on both layers. Tables carry a redundant `tenant_id`, and nested Prisma writes inherit it from the parent record. Row-level security stays an option for defense in depth once requests carry an authenticated tenant (phase 3).
+
+## ADR-005: Time storage: UTC instants and local wall-clock opening hours
+
+**Status:** accepted (phase 2); business-rule evaluation in phase 4
+
+**Context.** Appointments are instants in time; opening hours are a local rule ("opens at 08:00"), which must stay at 08:00 regardless of UTC offset changes.
+
+**Decision.** Appointments and availability exceptions are `timestamptz` and always written in UTC. Weekly working hours are stored as weekday plus minutes since local midnight, interpreted in the tenant's IANA timezone (`tenants.timezone`, default `America/Sao_Paulo`).
+
+**Consequences.** Instants are unambiguous and sortable; opening hours survive offset changes. Phase 4 must convert between the two using the tenant's timezone, with tests around day boundaries. The seed uses a fixed `-03:00` offset, which is correct for São Paulo today but is replaced by timezone-aware code in phase 4.
+
 ## Planned ADRs
 
-- Multi-tenancy strategy (`tenantId` on every business table, enforced in the service layer) — phase 2.
 - Scheduling conflicts (PostgreSQL exclusion constraint on time ranges plus application validation) — phase 4.
-- Timezones (store UTC, apply business rules in `America/Sao_Paulo`) — phase 4.
 - Queues and reminders (BullMQ, provider interface) — phase 5.
 - AI provider abstraction (deterministic mock by default, real provider opt-in) — phase 6.
