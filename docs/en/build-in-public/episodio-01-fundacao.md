@@ -55,7 +55,7 @@ export function validateEnv(raw: Record<string, unknown>): Env {
 
 > The "latest" version of a tool almost broke my project before the first line of business logic.
 >
-> I started building Slotwise in public: a multi-tenant scheduling SaaS for barbershops, pet shops and clinics, with an AI assistant that understands "I want a haircut Saturday morning".
+> I started building Slotwise in public: a multi-tenant scheduling SaaS for businesses that work by appointment. The reference scenario is a medical practice: the patient writes "I need an appointment Friday morning" and an AI assistant suggests the free slots.
 >
 > Episode 1 is the foundation: a monorepo with NestJS (TypeScript) and FastAPI (Python), PostgreSQL with pgvector, Redis, Docker Compose with healthchecks everywhere, and CI running lint, typecheck and tests on every push.
 >
@@ -67,6 +67,6 @@ export function validateEnv(raw: Record<string, unknown>): Env {
 >
 > Choosing versions for compatibility, not novelty, is an architecture decision, not a detail.
 >
-> Next episode: data modeling and tenant isolation, with tests proving one business cannot see another's data.
+> Next episode: data modeling and tenant isolation, with tests proving one practice cannot see another's schedule or patients.
 >
 > Do you pin versions in your projects or live on "latest"?

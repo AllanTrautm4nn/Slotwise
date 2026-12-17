@@ -55,7 +55,7 @@ export function validateEnv(raw: Record<string, unknown>): Env {
 
 > A versão "latest" de uma ferramenta quase quebrou meu projeto antes da primeira linha de regra de negócio.
 >
-> Comecei a construir em público o Slotwise, um SaaS de agendamento multi-tenant para barbearias, petshops e clínicas, com um assistente de IA que entende "quero cortar o cabelo sábado de manhã".
+> Comecei a construir em público o Slotwise, um SaaS de agendamento multi-tenant para negócios com hora marcada. O cenário de referência é um consultório: o paciente escreve "quero uma consulta sexta de manhã" e um assistente de IA sugere os horários livres.
 >
 > Episódio 1 é a fundação: monorepo com NestJS (TypeScript) e FastAPI (Python), PostgreSQL com pgvector, Redis, Docker Compose com healthcheck em tudo e CI rodando lint, typecheck e testes a cada push.
 >
@@ -67,6 +67,6 @@ export function validateEnv(raw: Record<string, unknown>): Env {
 >
 > Escolher versão por compatibilidade, e não pela mais nova, é decisão de arquitetura, não detalhe.
 >
-> Próximo episódio: modelagem de dados e isolamento entre tenants, com testes provando que um negócio não enxerga os dados do outro.
+> Próximo episódio: modelagem de dados e isolamento entre tenants, com testes provando que um consultório não enxerga a agenda nem os pacientes do outro.
 >
 > Você fixa versões no seu projeto ou vive no "latest"?
