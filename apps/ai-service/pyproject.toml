@@ -1,0 +1,45 @@
+[project]
+name = "slotwise-ai-service"
+version = "0.1.0"
+description = "Slotwise AI microservice: natural-language interpretation and RAG (FastAPI)."
+requires-python = ">=3.13"
+dependencies = [
+    "fastapi>=0.168.2",
+    "pydantic-settings>=2.16.4",
+    "uvicorn>=0.58.0",
+]
+
+[tool.uv]
+# This is a deployable service, not a library: nothing is built or published.
+package = false
+
+[tool.ruff]
+line-length = 100
+target-version = "py313"
+
+[tool.ruff.lint]
+select = ["E", "W", "F", "I", "B", "UP", "N", "S", "C4", "SIM", "RUF", "ASYNC", "PT"]
+
+[tool.ruff.lint.per-file-ignores]
+# assert is how pytest expresses expectations.
+"tests/**" = ["S101"]
+
+[tool.mypy]
+python_version = "3.13"
+strict = true
+packages = ["app", "tests"]
+plugins = ["pydantic.mypy"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra --strict-markers"
+# Deprecations surface as failures so they are fixed when they appear.
+filterwarnings = ["error"]
+
+[dependency-groups]
+dev = [
+    "httpx2>=2.18.1",
+    "mypy>=2.5.0",
+    "pytest>=9.2.0",
+    "ruff>=0.17.8",
+]
