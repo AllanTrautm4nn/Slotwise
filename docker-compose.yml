@@ -1,0 +1,71 @@
+# Local development stack: `docker compose up --build`
+# Values come from .env (copy .env.example); the defaults below are for local use only.
+name: slotwise
+
+services:
+  postgres:
+    # PostgreSQL 18 with the pgvector extension available (used by the RAG phase).
+    image: pgvector/pgvector:pg18
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-slotwise}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-slotwise_local_only}
+      POSTGRES_DB: ${POSTGRES_DB:-slotwise}
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      # Postgres 18 images keep data under a versioned subdirectory of this path.
+      - postgres-data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  redis:
+    image: redis:8-alpine
+    command: ["redis-server", "--appendonly", "yes"]
+    ports:
+      - "${REDIS_PORT:-6379}:6379"
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  ai-service:
+    image: slotwise/ai-service:local
+    build:
+      context: apps/ai-service
+    environment:
+      AI_ENV: ${AI_ENV:-development}
+      AI_LOG_LEVEL: ${AI_LOG_LEVEL:-info}
+    ports:
+      - "${AI_SERVICE_PORT:-8000}:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  api:
+    image: slotwise/api:local
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+    environment:
+      NODE_ENV: ${NODE_ENV:-production}
+      PORT: 3000
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+    ports:
+      - "${API_PORT:-3000}:3000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      ai-service:
+        condition: service_healthy
+
+volumes:
+  postgres-data:
+  redis-data:
